@@ -24,3 +24,6 @@ target
 # Added by cargo
 
 /target
+
+# Library crate — do not commit Cargo.lock
+Cargo.lock
