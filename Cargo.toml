@@ -1,0 +1,14 @@
+[package]
+name = "backoff-series"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Backoff iterator from an anchor series with closed-form extrapolation."
+license = "Apache-2.0"
+repository = "https://github.com/drmingdrmer/backoff-series"
+homepage = "https://github.com/drmingdrmer/backoff-series"
+readme = "README.md"
+keywords = ["backoff", "retry", "iterator", "extrapolation"]
+categories = ["algorithms", "data-structures"]
+
+[dependencies]

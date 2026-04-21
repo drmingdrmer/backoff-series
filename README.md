@@ -1,2 +1,43 @@
 # backoff-series
+
 Backoff iterator from an anchor series with closed-form extrapolation.
+
+`BackoffSeries` takes an explicit series of retry delays plus a max cap, and
+produces an infinite iterator of `Duration`s: it yields the series verbatim,
+then extends it with a closed-form tail fitted from the last anchor points —
+exponential `k · aˣ + t` by default, linear `k · x + t` when the tail is flat,
+linear, or otherwise degenerate — clamped to the max cap.
+
+## Usage
+
+```rust
+use std::time::Duration;
+
+use backoff_series::BackoffSeries;
+
+// Two anchors imply doubling, capped at 5 s.
+let policy = BackoffSeries::new(
+    vec![Duration::from_millis(100), Duration::from_millis(200)],
+    Duration::from_secs(5),
+);
+
+let delays: Vec<Duration> = policy.build().take(8).collect();
+// 100 ms, 200 ms, 400 ms, 800 ms, 1.6 s, 3.2 s, 5 s, 5 s
+```
+
+## Fitting rules
+
+Given `n` explicit delays, the tail is fitted as:
+
+- **0** → `f(x) = 2^x ms`
+- **1** → double from the single anchor
+- **2** → fit `k · aˣ` through both points (linear fallback if the first is 0)
+- **3+** → fit the 3-parameter exponential through the **last three** points;
+  fall back to a line through the last two when the tail is flat, linear, or
+  otherwise degenerate
+
+All extrapolated values are clamped to `max`.
+
+## License
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
