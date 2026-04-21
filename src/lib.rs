@@ -43,13 +43,16 @@
 //!
 //! # Fitting rules
 //!
-//! Given `n` explicit delays, the tail is derived as:
+//! Given an explicit series, the tail is derived as:
 //!
-//! - **0 values** → `f(x) = 2^x ms`.
-//! - **1 value** `y0` → `f(x) = y0 * 2^x`.
-//! - **2 values** → fit `k * aˣ` through both points; if `y0 == 0` fall back to a line.
-//! - **3+ values** → fit the 3-parameter exponential through the last three points; fall back to a
-//!   line through the last two when the tail is flat, linear, or otherwise degenerate.
+//! - **Empty series** `[]` → doubles from 1 ms: `1ms, 2ms, 4ms, 8ms, …`.
+//! - **Single anchor** `[200ms]` → doubles from the anchor: `200ms, 400ms, 800ms, …`.
+//! - **Two anchors** `[100ms, 200ms]` → fit `k · aˣ` through both (here `a = 2`): `100ms, 200ms,
+//!   400ms, 800ms, …`. If the first value is zero (e.g. `[0ms, 500ms]`), fall back to a line.
+//! - **Three or more anchors** `[100ms, 200ms, 400ms]` → fit the 3-parameter exponential through
+//!   the **last three** points. Fall back to a line through the last two when the tail is flat
+//!   (`[1ms, 500ms, 500ms]` → stays at 500 ms), linear (`[1ms, 2ms, 3ms]` → continues `4ms, 5ms,
+//!   …`), or otherwise degenerate.
 //!
 //! All extrapolated values are clamped to the configured max.
 //!
