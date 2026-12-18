@@ -12,3 +12,6 @@ keywords = ["backoff", "retry", "iterator", "extrapolation"]
 categories = ["algorithms", "data-structures"]
 
 [dependencies]
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }

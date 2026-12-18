@@ -62,6 +62,8 @@ use std::time::Duration;
 
 mod extrapolation;
 mod parse_error;
+#[cfg(test)]
+mod tail_prop_test;
 
 use crate::extrapolation::Extrapolation;
 use crate::extrapolation::duration_to_ms;
@@ -219,7 +221,9 @@ impl Iterator for BackoffIter {
             return Some(d);
         }
         let raw = self.extrapolation.eval(self.next_x);
-        self.next_x += 1;
+        // Saturate, because the iterator never ends: wrapping after `usize::MAX` retries, 2^32 − 1
+        // on a 32-bit target, would restart the tail at retry 0.
+        self.next_x = self.next_x.saturating_add(1);
         Some(ms_to_duration(raw.clamp(0.0, self.max_ms)))
     }
 }

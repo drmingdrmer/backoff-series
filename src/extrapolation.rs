@@ -26,9 +26,13 @@ pub(crate) enum Extrapolation {
 
 impl Extrapolation {
     /// Evaluate the extrapolation at global retry index `x`.
+    ///
+    /// The exponent saturates at `i32::MAX`: from retry 2^31 − 1 on, the exponential keeps its
+    /// value there. Casting `x` to `i32` would wrap the exponent negative at retry 2^31 and turn
+    /// a growing delay into 0.
     pub(crate) fn eval(&self, x: usize) -> f64 {
         match *self {
-            Self::Exponential { k, a, t } => k * a.powi(x as i32) + t,
+            Self::Exponential { k, a, t } => k * a.powi(i32::try_from(x).unwrap_or(i32::MAX)) + t,
             Self::Linear { k, t } => k * x as f64 + t,
         }
     }
