@@ -61,6 +61,8 @@
 use std::time::Duration;
 
 mod extrapolation;
+#[cfg(test)]
+mod fit_prop_test;
 mod parse_error;
 #[cfg(test)]
 mod tail_prop_test;
@@ -342,6 +344,19 @@ mod tests {
             ms(4),
             ms(5)
         ],);
+    }
+
+    #[test]
+    fn three_value_linear_tail_in_microseconds_is_linear() {
+        // The steps are equal in nanoseconds but differ by an ulp in f64 milliseconds. The tail
+        // continues the line, 1 ns low where the f64 value truncates down.
+        let policy = BackoffSeries::parse("100us 200us 300us").unwrap();
+        assert_eq!(policy.build().skip(3).take(4).collect::<Vec<_>>(), vec![
+            Duration::from_nanos(399_999),
+            Duration::from_nanos(499_999),
+            Duration::from_nanos(599_999),
+            Duration::from_micros(700),
+        ]);
     }
 
     #[test]

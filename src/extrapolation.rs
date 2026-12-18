@@ -46,8 +46,8 @@ impl Extrapolation {
 /// - 2 values → fit `k * a^x` through `(0, s[0])` and `(1, s[1])`. If `s[0] == 0` the exponential
 ///   is undefined, fall back to a line through both points.
 /// - 3+ values → fit the full 3-parameter exponential through the **last three** points. If that
-///   fit is degenerate (flat tail → `a` undefined; linear tail → `a == 1`; otherwise `a ≤ 0` or
-///   non-finite), fall back to a line through the last two points.
+///   fit is degenerate (flat tail → `a` undefined; linear tail, with equal steps in nanoseconds →
+///   `a == 1`; otherwise `a ≤ 0` or non-finite), fall back to a line through the last two points.
 ///
 /// The `max` clamp applied by the caller is the final safety net in all cases.
 pub(crate) fn fit(series: &[Duration]) -> Extrapolation {
@@ -86,7 +86,11 @@ pub(crate) fn fit(series: &[Duration]) -> Extrapolation {
 
             // Attempt the exponential fit. Reject if any parameter is non-finite, non-positive,
             // or exactly 1 (all of which make `f(x) = k*a^x + t` degenerate or nonsensical here).
-            if d1 != 0.0 {
+            //
+            // Equal steps also reject it. Compare them in exact nanoseconds: in `f64`
+            // milliseconds, the steps of `100us 200us 300us` differ by an ulp, and a ratio of
+            // 1 ± ε gives an exponential with a huge `k` whose tail strays from the line.
+            if d1 != 0.0 && !equal_steps(series[n - 3], series[n - 2], series[n - 1]) {
                 let a = d2 / d1;
                 if a.is_finite() && a > 0.0 && a != 1.0 {
                     let a_x0 = a.powi((n - 3) as i32);
@@ -104,4 +108,11 @@ pub(crate) fn fit(series: &[Duration]) -> Extrapolation {
             Extrapolation::Linear { k, t }
         }
     }
+}
+
+/// Whether the step from `a` to `b` equals the step from `b` to `c`, in exact nanoseconds.
+fn equal_steps(a: Duration, b: Duration, c: Duration) -> bool {
+    // `as_nanos()` stays below 2^94, so the steps fit an `i128`.
+    let nanos = |d: Duration| d.as_nanos() as i128;
+    nanos(b) - nanos(a) == nanos(c) - nanos(b)
 }

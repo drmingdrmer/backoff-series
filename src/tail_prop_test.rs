@@ -37,7 +37,7 @@ fn tail(policy: &BackoffSeries, indexes: Vec<usize>) -> Vec<(usize, Duration)> {
 }
 
 /// Durations up to about 584 years, mostly below 10 s.
-fn duration_strategy() -> impl Strategy<Value = Duration> {
+pub(super) fn duration_strategy() -> impl Strategy<Value = Duration> {
     prop_oneof![
         3 => 0u64..=10_000_000_000,
         1 => any::<u64>(),
