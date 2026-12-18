@@ -65,6 +65,8 @@ mod extrapolation;
 mod fit_prop_test;
 mod parse_error;
 #[cfg(test)]
+mod parse_prop_test;
+#[cfg(test)]
 mod tail_prop_test;
 
 use crate::extrapolation::Extrapolation;
@@ -458,6 +460,13 @@ mod tests {
         assert_eq!(parse_duration("2.5us").unwrap(), Duration::from_nanos(2_500));
         assert_eq!(parse_duration("0.5m").unwrap(), Duration::from_secs(30));
         assert_eq!(parse_duration("1.5h").unwrap(), Duration::from_secs(5_400));
+    }
+
+    #[test]
+    fn parse_duration_truncates_decimal_values() {
+        // The value is multiplied in f64 and truncated, so a decimal can come out 1 ns low.
+        assert_eq!(parse_duration("1.001ms").unwrap(), Duration::from_nanos(1_000_999));
+        assert_eq!(parse_duration("1.002ms").unwrap(), Duration::from_nanos(1_002_000));
     }
 
     #[test]
